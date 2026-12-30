@@ -1,6 +1,6 @@
 # Megha Mohan | Portfolio
 
-A static, interactive miniature workspace portfolio. Scroll to follow the guided tour, or select objects directly. The visuals are image-based, with 2.5D camera transforms, not a real-time 3D engine. No framework, npm dependencies, API keys or build step are required.
+A static, interactive miniature workspace portfolio. Scroll to follow the guided tour, or select objects directly. Each section has persistent Previous and Next buttons and Back to studio; the larger bottom navigation provides direct section access. AWS, Titan and UEA are separate consecutive tour stops and their pins can also be clicked individually. Every visible workspace object remains clickable during focused scenes; Back to studio restores the full workspace to reach offscreen objects. Direct selections animate straight to the destination. The visuals are image-based, with 2.5D camera transforms, not a real-time 3D engine. No framework, npm dependencies, API keys or build step are required.
 
 ## Preview
 
