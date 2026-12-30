@@ -1,4 +1,4 @@
-const $=id=>document.getElementById(id), stage=$('stage'), camera=$('camera'), panel=$('panel');const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const mobile=()=>innerWidth<=600;let active=0,filter='Featured',closed=false,cvMode=false,resumeAvailable=false,mouseX=0,mouseY=0,rx=0,ry=0,W=0,H=0,lastY=0,readOpen=false,pose=null,jump=null;
+const $=id=>document.getElementById(id), stage=$('stage'), camera=$('camera'), panel=$('panel');const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const mobile=()=>innerWidth<=600;let active=0,filter='Featured',closed=false,cvMode=false,resumeAvailable=false,mouseX=0,mouseY=0,rx=0,ry=0,W=0,H=0,wideScale=1,wideY=0,lastY=0,readOpen=false,pose=null,jump=null;
 const scenes=[{name:'Studio',x:.5,y:.5,z:1},{name:'About',x:.566,y:.56,z:2.7},{name:'AWS',x:.57,y:.21,z:2.15},{name:'Titan',x:.66,y:.21,z:2.15},{name:'UEA',x:.57,y:.26,z:2.15},{name:'Education',x:.745,y:.16,z:3.6},{name:'Projects',x:.337,y:.327,z:2.25},{name:'Skills',x:.835,y:.51,z:2.8},{name:'Certificates',x:.66,y:.38,z:3.05},{name:'Contact',x:.71,y:.585,z:3.9},{name:'Finish',x:.5,y:.5,z:1}];
 const lastScene=scenes.length-1;
 const isExperience=n=>n>=2&&n<=4;
@@ -45,7 +45,7 @@ function renderPanel(){
 function setActive(n){
   if(n===active)return;
   active=n;closed=false;cvMode=false;stage.dataset.scene=n;stage.dataset.explore=n===0||n===lastScene?"wide":isBoard(n)?"board":"detail";
-  $('hero-title').textContent=n===lastScene?'Thanks for stopping by.':'Inside my little studio.';
+  $('hero-title').textContent=n===lastScene?'Thanks for stopping by.':'Inside my little studio.';if(n===0||n===lastScene)measure();
   const hint=$('hint');hint.textContent=n===lastScene?'Explore again':'Start tour';hint.dataset.go=n===lastScene?0:1;hint.disabled=n!==0&&n!==lastScene;
   document.querySelectorAll('#nav button').forEach((b,i)=>{const target=navItems[i].scene;if(target===active||(target===2&&isExperience(active)))b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});
   renderPanel();
@@ -62,8 +62,26 @@ function go(n){
 
 $('nav').innerHTML=navItems.map(s=>`<button data-go="${s.scene}" ${s.scene===0?'aria-current="step"':''}>${s.name}</button>`).join('');
 const lifts=[{x:.509,y:.112,w:.094,h:.112,shape:'polygon(0% 50%,12% 24%,29% 22%,36% 0%,66% 0%,78% 20%,91% 29%,100% 58%,96% 88%,79% 100%,20% 95%,0% 83%)'},{x:.611,y:.113,w:.09,h:.107,shape:'polygon(2% 26%,49% 0%,98% 22%,99% 77%,50% 100%,0% 77%)'},{x:.51,y:.235,w:.096,h:.085,shape:'polygon(0% 20%,10% 0%,85% 0%,100% 20%,100% 80%,85% 100%,12% 100%,0% 80%)'}];$('lifts').innerHTML=lifts.map((b,i)=>`<div class="badge-lift" style="--bl:${b.x*100}%;--bt:${b.y*100}%;--shape:${b.shape}"></div>`).join('');
-function measure(){const footer=stage.querySelector('.footer');if(footer)stage.style.setProperty('--footer-space',footer.offsetHeight+'px');let availW=innerWidth*(mobile()? .98:.92),availH=innerHeight*(mobile()?.62:.70);W=Math.min(availW,availH*1672/941);H=W*941/1672;camera.style.setProperty('--w',W+'px');camera.style.setProperty('--h',H+'px');document.querySelectorAll('.badge-lift').forEach((e,i)=>{const b=lifts[i];for(const [k,v] of Object.entries({bw:b.w*W,bh:b.h*H,bx:-b.x*W,by:-b.y*H}))e.style.setProperty('--'+k,v+'px')})}
-function frame(n){const s=scenes[n], ending=n===0||n===lastScene;let z=ending?1:s.z*(mobile()?.8:1);let tx=ending?0:(innerWidth*(mobile()?0:-.225)-(s.x-.5)*W*z);let ty=ending?(mobile()?0:innerHeight*.06):(innerHeight*(mobile()?-.215:-.005)-(s.y-.5)*H*z);return [z,tx,ty]}
+function wideLayout(screenH,introBottom,footerH,hintH,artH){
+  const gap=12;
+  const top=introBottom+gap;
+  const bottom=screenH-footerH-hintH-2*gap;
+  const room=Math.max(1,bottom-top);
+  return {scale:Math.min(1,room/Math.max(1,artH)),y:(top+bottom)/2-screenH/2};
+}
+function measure(){
+  const footer=stage.querySelector('.footer'),intro=stage.querySelector('.intro'),hint=$('hint');
+  const screenH=stage.clientHeight||innerHeight, footerH=footer?.offsetHeight||64;
+  stage.style.setProperty('--footer-space',footerH+'px');
+  let availW=innerWidth*(mobile()?.98:.92),availH=screenH*(mobile()?.62:.70);
+  W=Math.min(availW,availH*1672/941);H=W*941/1672;
+  const introBottom=intro?intro.offsetTop+intro.offsetHeight:(mobile()?125:155);
+  const layout=wideLayout(screenH,introBottom,footerH,hint?.offsetHeight||38,H);
+  wideScale=layout.scale;wideY=layout.y;
+  camera.style.setProperty('--w',W+'px');camera.style.setProperty('--h',H+'px');
+  document.querySelectorAll('.badge-lift').forEach((e,i)=>{const b=lifts[i];for(const [k,v] of Object.entries({bw:b.w*W,bh:b.h*H,bx:-b.x*W,by:-b.y*H}))e.style.setProperty('--'+k,v+'px')});
+}
+function frame(n){const s=scenes[n], ending=n===0||n===lastScene;let z=ending?wideScale:s.z*(mobile()?.8:1);let tx=ending?0:(innerWidth*(mobile()?0:-.225)-(s.x-.5)*W*z);let ty=ending?wideY:(innerHeight*(mobile()?-.215:-.005)-(s.y-.5)*H*z);return [z,tx,ty]}
 const mix=(a,b,t)=>a+(b-a)*t;
 const ease=t=>t*t*(3-2*t);
 function tick(){
